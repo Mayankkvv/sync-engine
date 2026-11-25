@@ -56,7 +56,7 @@ function waitForMessage(socket, predicate, timeoutMs = 3000) {
 
     function onMessage(raw) {
       const data = JSON.parse(raw.toString());
-      if (predicate(data)) {
+      if (pcate(data)) {
         clearTimeout(timeout);
         socket.removeListener("message", onMessage);
         resolve(data);
@@ -77,22 +77,62 @@ test("two clients editing the same document converge, live and in the database",
 
   await Promise.all([waitForOpen(clientA), waitForOpen(clientB)]);
 
-  clientA.send(JSON.stringify({ type: "join", documentId, token, userId: "device-A", name: "Device A" }));
-  clientB.send(JSON.stringify({ type: "join", documentId, token, userId: "device-B", name: "Device B" }));
+  clientA.send(
+    JSON.stringify({
+      type: "join",
+      documentId,
+      token,
+      userId: "device-A",
+      name: "Device A",
+    }),
+  );
+  clientB.send(
+    JSON.stringify({
+      type: "join",
+      documentId,
+      token,
+      userId: "device-B",
+      name: "Device B",
+    }),
+  );
 
   await Promise.all([
-    waitForMessage(clientA, (d) => d.type === "presence" && d.users.length === 2),
-    waitForMessage(clientB, (d) => d.type === "presence" && d.users.length === 2),
+    waitForMessage(
+      clientA,
+      (d) => d.type === "presence" && d.users.length === 2,
+    ),
+    waitForMessage(
+      clientB,
+      (d) => d.type === "presence" && d.users.length === 2,
+    ),
   ]);
 
   const opFromA = { id: "A-1", char: "1", afterId: null, deleted: false };
   const opFromB = { id: "B-1", char: "2", afterId: null, deleted: false };
 
-  const bReceivesA = waitForMessage(clientB, (d) => d.type === "crdtOps" && d.operations[0].character.id === "A-1");
-  const aReceivesB = waitForMessage(clientA, (d) => d.type === "crdtOps" && d.operations[0].character.id === "B-1");
+  const bReceivesA = waitForMessage(
+    clientB,
+    (d) => d.type === "crdtOps" && d.operations[0].character.id === "A-1",
+  );
+  const aReceivesB = waitForMessage(
+    clientA,
+    (d) => d.type === "crdtOps" && d.operations[0].character.id === "B-1",
+  );
 
-  clientA.send(JSON.stringify({ type: "crdtOps", documentId, operations: [{ kind: "insert", character: opFromA }] }));
-  clientB.send(JSON.stringify({ type: "crdtOps", documentId, operations: [{ kind: "insert", character: opFromB }] }));
+  clientA.send(
+    JSON.stringify({
+      type: "crdtOps",
+      documentId,
+      operations: [{ kind: "insert", character: opFromA }],
+    }),
+  );
+  clientB.send(
+    JSON.stringify({
+      type: "crdtOps",
+      documentId,
+      operations: [{ kind: "insert", character: opFromB }],
+    }),
+  );
 
   await Promise.all([bReceivesA, aReceivesB]);
 
@@ -114,17 +154,45 @@ test("cursor messages are broadcast to other clients with per-connection presenc
 
   await Promise.all([waitForOpen(clientA), waitForOpen(clientB)]);
 
-  clientA.send(JSON.stringify({ type: "join", documentId, token, userId: "cursor-A", name: "Cursor A" }));
-  clientB.send(JSON.stringify({ type: "join", documentId, token, userId: "cursor-B", name: "Cursor B" }));
+  clientA.send(
+    JSON.stringify({
+      type: "join",
+      documentId,
+      token,
+      userId: "cursor-A",
+      name: "Cursor A",
+    }),
+  );
+  clientB.send(
+    JSON.stringify({
+      type: "join",
+      documentId,
+      token,
+      userId: "cursor-B",
+      name: "Cursor B",
+    }),
+  );
 
   await Promise.all([
-    waitForMessage(clientA, (d) => d.type === "presence" && d.users.some((u) => u.userId === "cursor-B")),
-    waitForMessage(clientB, (d) => d.type === "presence" && d.users.some((u) => u.userId === "cursor-A")),
+    waitForMessage(
+      clientA,
+      (d) =>
+        d.type === "presence" && d.users.some((u) => u.userId === "cursor-B"),
+    ),
+    waitForMessage(
+      clientB,
+      (d) =>
+        d.type === "presence" && d.users.some((u) => u.userId === "cursor-A"),
+    ),
   ]);
 
   const bReceivesCursor = waitForMessage(
     clientB,
-    (d) => d.type === "cursor" && d.userId === "cursor-A" && d.name === "Cursor A" && d.position === 7,
+    (d) =>
+      d.type === "cursor" &&
+      d.userId === "cursor-A" &&
+      d.name === "Cursor A" &&
+      d.position === 7,
   );
 
   clientA.send(JSON.stringify({ type: "cursor", documentId, position: 7 }));
@@ -133,7 +201,8 @@ test("cursor messages are broadcast to other clients with per-connection presenc
 
   const bLeaves = waitForMessage(
     clientA,
-    (d) => d.type === "presence" && !d.users.some((u) => u.userId === "cursor-B"),
+    (d) =>
+      d.type === "presence" && !d.users.some((u) => u.userId === "cursor-B"),
   );
 
   clientB.close();
