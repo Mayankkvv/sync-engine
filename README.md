@@ -5,7 +5,7 @@ engine behind something like Google Docs, built from scratch to
 understand exactly how multi-user editing, conflict resolution, and
 offline sync actually work under the hood.
 
-**Live demo:** https://sync-engine-xxxx.vercel.app 
+**Live demo:** https://sync-engine-sigma.vercel.app
 
 ---
 
@@ -93,13 +93,3 @@ sync-engine/
 ├── frontend/ React app (editor, sidebar, auth, history panel)
 └── docs/ Detailed engineering documentation and decision log
 
-## Documentation
-
-Every major decision and feature is documented as it was built:
-
-- [`docs/architecture.md`](./docs/architecture.md) — how it all fits together
-- [`docs/crdt.md`](./docs/crdt.md) — the conflict resolution algorithm, explained
-- [`docs/websocket-flow.md`](./docs/websocket-flow.md) — the real-time message protocol
-- [`docs/decisions.md`](./docs/decisions.md) — engineering decisions and trade-offs
-- [`docs/interview-notes.md`](./docs/interview-notes.md) — plain-English feature summaries
-- [`docs/progress.md`](./docs/progress.md) — the full step-by-step build log
