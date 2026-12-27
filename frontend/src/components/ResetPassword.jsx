@@ -1,22 +1,59 @@
 import { useState } from "react";
 
+import AuthCard, { AuthNotice } from "./AuthCard";
+import { inputClass, primaryClass } from "./authStyles";
+
 const API_BASE = (import.meta.env.VITE_API_URL || "http://localhost:5000/api/documents").replace(
   "/documents",
   ""
 );
 
+function PasswordField({ name, label, placeholder, autoFocus = false }) {
+  const [visible, setVisible] = useState(false);
+  const action = visible ? "Hide" : "Show";
+
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={name} className="font-medium">{label}</label>
+      <div className="relative">
+        <input
+          id={name}
+          name={name}
+          type={visible ? "text" : "password"}
+          autoComplete="new-password"
+          placeholder={placeholder}
+          className={inputClass + " pr-14"}
+          required
+          minLength={8}
+          autoFocus={autoFocus}
+        />
+        <button
+          type="button"
+          aria-label={`${action} ${label.toLowerCase()}`}
+          aria-controls={name}
+          onClick={() => setVisible((shown) => !shown)}
+          className="absolute inset-y-0 right-0 cursor-pointer rounded-lg px-3 text-xs font-medium text-slate-600 hover:text-slate-800 focus-visible:outline-blue-600"
+        >
+          {action}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function ResetPassword({ token, onDone }) {
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState(null);
   const [message, setMessage] = useState(null);
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (loading) return;
     setError(null);
 
-    if (password !== confirmPassword) {
+    const fields = new FormData(e.currentTarget);
+    const password = fields.get("newPassword");
+    if (password !== fields.get("confirmPassword")) {
       setError("Passwords don't match");
       return;
     }
@@ -44,54 +81,32 @@ function ResetPassword({ token, onDone }) {
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 flex items-center justify-center p-6">
-      <div className="w-full max-w-sm bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-        <h1 className="text-lg font-semibold text-slate-800 mb-4">Set a New Password</h1>
-
-        {message ? (
-          <>
-            <p className="text-sm text-emerald-600 mb-4">{message}</p>
-            <button
-              onClick={onDone}
-              className="w-full px-3 py-2 rounded-lg bg-slate-800 text-white text-sm font-medium hover:bg-slate-700 transition-colors"
-            >
-              Go to Log In
-            </button>
-          </>
-        ) : (
-          <form onSubmit={handleSubmit} className="space-y-3">
-            <input
-              type="password"
-              placeholder="New password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 p-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
-              required
-              minLength={8}
-            />
-            <input
-              type="password"
-              placeholder="Confirm new password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 p-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
-              required
-              minLength={8}
-            />
-
-            {error && <p className="text-sm text-red-500">{error}</p>}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full px-3 py-2 rounded-lg bg-slate-800 text-white text-sm font-medium hover:bg-slate-700 transition-colors disabled:opacity-50"
-            >
-              {loading ? "Please wait..." : "Reset Password"}
-            </button>
-          </form>
-        )}
-      </div>
-    </div>
+    <AuthCard heading="Set a New Password">
+      {message ? (
+        <div className="flex flex-col gap-4">
+          <AuthNotice panel>{message}</AuthNotice>
+          <button onClick={onDone} className={primaryClass}>Go to Log In</button>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <PasswordField
+            name="newPassword"
+            label="New password"
+            placeholder="At least 8 characters"
+            autoFocus
+          />
+          <PasswordField
+            name="confirmPassword"
+            label="Confirm new password"
+            placeholder="Re-enter new password"
+          />
+          {error && <AuthNotice error>{error}</AuthNotice>}
+          <button type="submit" disabled={loading} className={primaryClass}>
+            {loading ? "Please wait..." : "Reset Password"}
+          </button>
+        </form>
+      )}
+    </AuthCard>
   );
 }
 

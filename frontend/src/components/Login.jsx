@@ -1,5 +1,27 @@
 import { useState } from "react";
 
+import AuthCard, { AuthNotice } from "./AuthCard";
+import { inputClass, primaryClass } from "./authStyles";
+
+const linkClass = "cursor-pointer rounded text-xs font-medium text-blue-600 underline-offset-4 hover:underline focus-visible:outline-blue-600";
+
+const modes = {
+  login: {
+    heading: "Log In",
+    description: "Welcome back. Enter your details to access your workspace.",
+    prompt: "Need an account?",
+  },
+  register: {
+    heading: "Create Account",
+    description: "Get started with Sync Engine in seconds.",
+    prompt: "Already have an account?",
+  },
+  forgot: {
+    heading: "Reset Password",
+    description: "Enter your email and we'll send you a link to reset your password.",
+  },
+};
+
 const API_BASE = (import.meta.env.VITE_API_URL || "http://localhost:5000/api/documents").replace(
   "/documents",
   ""
@@ -14,8 +36,15 @@ function Login({ onLogin }) {
   const [message, setMessage] = useState(null);
   const [loading, setLoading] = useState(false);
 
+  const [visible, setVisible] = useState(false);
+  const [remember, setRemember] = useState(false);
+  const resetSent = mode === "forgot" && Boolean(message);
+  const { heading, description, prompt } = modes[mode];
+
   function switchMode(newMode) {
     setMode(newMode);
+    setVisible(false);
+    setPassword("");
     setError(null);
     setMessage(null);
   }
@@ -24,137 +53,119 @@ function Login({ onLogin }) {
     e.preventDefault();
     setError(null);
     setMessage(null);
+    if (mode === "register" && password.length < 6) {
+      setError("Password must be at least 6 characters");
+      return;
+    }
+
     setLoading(true);
-
     try {
-      if (mode === "forgot") {
-        const res = await fetch(`${API_BASE}/auth/forgot-password`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Something went wrong");
-        setMessage(data.message);
-        return;
-      }
+      const endpoint = mode === "forgot" ? "forgot-password" : mode;
+      const body = { email };
+      if (mode !== "forgot") body.password = password;
+      if (mode === "register") body.name = name;
 
-      const endpoint = mode === "login" ? "/auth/login" : "/auth/register";
-      const body = mode === "login" ? { email, password } : { name, email, password };
-
-      const res = await fetch(`${API_BASE}${endpoint}`, {
+      const res = await fetch(`${API_BASE}/auth/${endpoint}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
 
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.error || "Something went wrong");
+      if (mode === "forgot" && !res.ok) {
+        setError(res.status === 429
+          ? "Too many reset requests. Please try again later."
+          : "Unable to send reset link. Please try again.");
+        return;
       }
 
-      onLogin(data.token, data.user);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Something went wrong");
+
+      if (mode === "forgot") {
+        setMessage(data.message);
+        return;
+      }
+      if (mode === "register") {
+        setMessage("Account created. Opening workspace...");
+        await new Promise((resolve) => setTimeout(resolve, 900));
+      }
+      onLogin(data.token, data.user, mode === "login" && remember);
     } catch (err) {
-      setError(err.message);
+      setMessage(null);
+      setError(mode === "forgot" ? "Unable to send reset link. Please try again." : err.message);
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 flex items-center justify-center p-6">
-      <div className="w-full max-w-sm bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-        <h1 className="text-lg font-semibold text-slate-800 mb-4">
-          {mode === "login" && "Log In"}
-          {mode === "register" && "Create Account"}
-          {mode === "forgot" && "Reset Password"}
-        </h1>
-
-        {mode === "forgot" && !message && (
-          <p className="text-sm text-slate-500 mb-3">
-            Enter your email and we'll send you a link to reset your password.
-          </p>
-        )}
-
-        {message && <p className="text-sm text-emerald-600 mb-3">{message}</p>}
-
-        {!message && (
-          <form onSubmit={handleSubmit} className="space-y-3">
-            {mode === "register" && (
-              <input
-                type="text"
-                placeholder="Name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 p-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
-                required
-              />
-            )}
-            <input
-              type="email"
-              placeholder="Email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 p-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
-              required
-            />
-            {mode !== "forgot" && (
-              <input
-                type="password"
-                placeholder="Password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 p-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
-                required
-              />
-            )}
-
-            {error && <p className="text-sm text-red-500">{error}</p>}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full px-3 py-2 rounded-lg bg-slate-800 text-white text-sm font-medium hover:bg-slate-700 transition-colors disabled:opacity-50"
-            >
-              {loading
-                ? "Please wait..."
-                : mode === "login"
-                ? "Log In"
-                : mode === "register"
-                ? "Create Account"
-                : "Send Reset Link"}
-            </button>
-          </form>
-        )}
-
-        {mode === "forgot" ? (
-          <button
-            onClick={() => switchMode("login")}
-            className="w-full text-center mt-3 text-sm text-slate-500 hover:text-slate-800"
-          >
-            Back to log in
+    <AuthCard heading={heading} description={resetSent ? null : description}>
+      {resetSent ? (
+        <AuthNotice panel>{message}</AuthNotice>
+      ) : (
+        <form key={mode} onSubmit={handleSubmit} className="flex flex-col gap-4">
+          {mode === "register" && (
+            <label className="flex flex-col gap-1">
+              <span className="font-medium">Name</span>
+              <input className={inputClass} name="name" autoComplete="name" placeholder="Maya Chen"
+                value={name} onChange={(e) => setName(e.target.value)} required autoFocus />
+            </label>
+          )}
+          <label className="flex flex-col gap-1">
+            <span className="font-medium">Email</span>
+            <input className={inputClass} name="email" type="email" autoComplete="email"
+              placeholder={mode === "register" ? "ava@syncengine.app" : "maya@syncengine.app"}
+               value={email} onChange={(e) => setEmail(e.target.value)}
+              required autoFocus={mode !== "register"} />
+          </label>
+          {mode !== "forgot" && (
+            <div>
+              <div className="mb-1 flex flex-wrap items-center justify-between">
+                <label htmlFor="password" className="font-medium">Password</label>
+                {mode === "login" && (
+                  <button className={linkClass} type="button" disabled={loading} onClick={() => switchMode("forgot")}>
+                    Forgot password?
+                  </button>
+                )}
+              </div>
+              <div className="relative">
+                <input id="password" name="password" type={visible ? "text" : "password"}
+                  autoComplete={mode === "login" ? "current-password" : "new-password"}
+                  className={inputClass + " pr-14"} placeholder={mode === "register" ? "Create a password" : "Enter your password"}
+                  value={password} onChange={(e) => setPassword(e.target.value)} required />
+                <button type="button" onClick={() => setVisible(!visible)}
+                  aria-label={visible ? "Hide password" : "Show password"}
+                  className="absolute inset-y-0 right-0 cursor-pointer rounded-lg px-3 text-xs font-medium text-slate-600 hover:text-slate-800 focus-visible:outline-blue-600">
+                  {visible ? "Hide" : "Show"}
+                </button>
+              </div>
+            </div>
+          )}
+          {mode === "login" && (
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-600">
+              <input type="checkbox" name="remember" checked={remember} onChange={(e) => setRemember(e.target.checked)}
+                className="size-4 accent-slate-800" />
+              Keep me signed in
+            </label>
+          )}
+          {error && <AuthNotice error>{error}</AuthNotice>}
+          {message && <AuthNotice>{message}</AuthNotice>}
+          <button type="submit" disabled={loading} className={primaryClass}>
+            {loading ? "Please wait..." : mode === "forgot" ? "Send Reset Link" : heading}
           </button>
-        ) : (
-          <>
-            {mode === "login" && (
-              <button
-                onClick={() => switchMode("forgot")}
-                className="w-full text-center mt-3 text-xs text-slate-400 hover:text-slate-700"
-              >
-                Forgot password?
-              </button>
-            )}
-            <button
-              onClick={() => switchMode(mode === "login" ? "register" : "login")}
-              className="w-full text-center mt-2 text-sm text-slate-500 hover:text-slate-800"
-            >
-              {mode === "login" ? "Need an account? Register" : "Already have an account? Log in"}
-            </button>
-          </>
+        </form>
+      )}
+      <nav aria-label="Account options" className="mt-4 text-center text-xs text-slate-600">
+        {prompt && <span>{prompt} </span>}
+        <button type="button" className={linkClass + " min-h-9 p-1"} disabled={loading}
+          onClick={() => switchMode(mode === "login" ? "register" : "login")}>
+          {mode === "login" ? "Register" : mode === "forgot" ? "Back to log in" : "Log in"}
+        </button>
+        {mode !== "forgot" && (
+          <p className="mt-1 text-slate-600/80">JWT &amp; bcrypt secured • Rate-limited login</p>
         )}
-      </div>
-    </div>
+      </nav>
+    </AuthCard>
   );
 }
 

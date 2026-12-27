@@ -1,56 +1,55 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Sidebar from "./components/Sidebar";
 import DocumentEditor from "./components/DocumentEditor";
 import Login from "./components/Login";
 import ResetPassword from "./components/ResetPassword";
 import NavBar from "./components/NavBar";
 
+function readSession() {
+  const storage = sessionStorage.getItem("token") ? sessionStorage : localStorage;
+  const token = storage.getItem("token");
+  const storedUser = storage.getItem("user");
+  if (!token || !storedUser) return {};
+  try {
+    const user = JSON.parse(storedUser);
+    return user ? { token, user } : {};
+  } catch {
+    return {};
+  }
+}
+
 function App() {
-  const [token, setToken] = useState(null);
-  const [user, setUser] = useState(null);
-  const [authLoaded, setAuthLoaded] = useState(false);
+  const [{ token, user }, setSession] = useState(readSession);
   const [selectedDocumentId, setSelectedDocumentId] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [resetToken, setResetToken] = useState(null);
+  const [resetToken, setResetToken] = useState(() =>
+    new URLSearchParams(window.location.search).get("resetToken")
+  );
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const tokenFromUrl = params.get("resetToken");
-    if (tokenFromUrl) {
-      setResetToken(tokenFromUrl);
+  function clearSession() {
+    for (const storage of [localStorage, sessionStorage]) {
+      storage.removeItem("token");
+      storage.removeItem("user");
     }
+  }
 
-    const storedToken = localStorage.getItem("token");
-    const storedUser = localStorage.getItem("user");
-    if (storedToken && storedUser) {
-      setToken(storedToken);
-      setUser(JSON.parse(storedUser));
-    }
-    setAuthLoaded(true);
-  }, []);
-
-  function handleLogin(newToken, newUser) {
-    localStorage.setItem("token", newToken);
-    localStorage.setItem("user", JSON.stringify(newUser));
-    setToken(newToken);
-    setUser(newUser);
+  function handleLogin(newToken, newUser, remember) {
+    clearSession();
+    const storage = remember ? localStorage : sessionStorage;
+    storage.setItem("token", newToken);
+    storage.setItem("user", JSON.stringify(newUser));
+    setSession({ token: newToken, user: newUser });
   }
 
   function handleLogout() {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    setToken(null);
-    setUser(null);
+    clearSession();
+    setSession({});
     setSelectedDocumentId(null);
   }
 
   function handleResetDone() {
     setResetToken(null);
     window.history.replaceState({}, "", window.location.pathname);
-  }
-
-  if (!authLoaded) {
-    return null;
   }
 
   if (resetToken) {

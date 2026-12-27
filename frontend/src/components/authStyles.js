@@ -1,0 +1,2 @@
+export const inputClass = "min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm placeholder:text-slate-600 transition-colors focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none";
+export const primaryClass = "min-h-11 cursor-pointer rounded-lg bg-slate-800 px-4 py-2 font-semibold text-white transition-colors hover:bg-slate-700 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60";
