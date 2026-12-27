@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { primaryClass } from "./authStyles";
 
 function RenameField({ doc, onFinish }) {
@@ -25,18 +25,32 @@ export default function Sidebar({ documents, selectedId, currentUserId, open, lo
   const [renaming, setRenaming] = useState(null);
   const dialog = useRef(null);
   const target = useRef(null);
+  const closeButton = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const frame = requestAnimationFrame(() => closeButton.current?.focus({ preventScroll: true }));
+    function escape(event) {
+      if (event.key === "Escape" && !event.defaultPrevented && !dialog.current?.open) onClose();
+    }
+    document.addEventListener("keydown", escape);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("keydown", escape);
+      document.getElementById("drawer-toggle")?.focus();
+    };
+  }, [open, onClose]);
 
   return (
     <>
-      {open && <div className="fixed inset-0 z-30 bg-slate-900/40 md:hidden" onClick={onClose} />}
-      <aside aria-label="Documents" onKeyDown={e => {
-        if (e.key === "Escape" && !renaming) onClose();
-      }} className={`fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-slate-200 bg-white transition-transform duration-200 md:visible md:static md:z-auto md:translate-x-0 ${open ? "" : "invisible -translate-x-full"}`}>
-        <div className="flex gap-2 border-b border-slate-200 p-3">
+      {open && <div className="fixed inset-0 z-30 bg-black/30 md:hidden" onClick={onClose} />}
+      <aside id="doc-sidebar" aria-label="Documents"
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-slate-200 bg-white duration-200 ease-[cubic-bezier(0.2,0,0,1)] md:visible md:static md:z-auto md:translate-x-0 md:shadow-none ${open ? "transition-transform shadow-[0_12px_28px_rgba(15,23,42,0.18)]" : "max-md:pointer-events-none invisible -translate-x-full transition-[translate,visibility]"}`}>
+        <div className="flex items-center gap-2 border-b border-slate-200 p-3">
           <button className={primaryClass + " flex-1"} disabled={busy || loading} onClick={() => onCreate()}>
             + New Document
           </button>
-          <button className="w-9 text-xl md:hidden" aria-label="Close sidebar" onClick={onClose}>×</button>
+          <button ref={closeButton} className="grid size-10 place-items-center rounded-lg border border-slate-200 text-xl hover:bg-slate-100 md:hidden" aria-label="Close document sidebar" onClick={onClose}>×</button>
         </div>
         <nav aria-label="Document list" className="flex-1 space-y-1 overflow-y-auto p-2">
           {!selectedId && <h2 className="px-2 pt-2 pb-1 text-xs font-medium tracking-wider text-slate-600 uppercase">Documents</h2>}

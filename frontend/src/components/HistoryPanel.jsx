@@ -1,141 +1,102 @@
 import { useEffect, useState } from "react";
+import EditorDialog from "./EditorDialog";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api/documents";
+const timestamp = new Intl.DateTimeFormat("en-US", {
+  month: "long", day: "numeric", hour: "numeric", minute: "2-digit",
+});
 
-function HistoryPanel({ documentId, token, onClose }) {
-  const [logs, setLogs] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [selectedLogId, setSelectedLogId] = useState(null);
+async function requestVersion(documentId, token, path, options) {
+  const response = await fetch(`${API_URL}/${documentId}/${path}`, {
+    ...options,
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) throw new Error(`Server responded with status ${response.status}`);
+  return response.json();
+}
+
+export default function HistoryPanel({ documentId, token, onClose }) {
+  const [logs, setLogs] = useState(null);
+  const [listError, setListError] = useState("");
+  const [selected, setSelected] = useState(null);
   const [preview, setPreview] = useState(null);
-  const [previewLoading, setPreviewLoading] = useState(false);
+  const [error, setError] = useState("");
   const [restoring, setRestoring] = useState(false);
 
   useEffect(() => {
-    async function loadHistory() {
-      try {
-        const res = await fetch(`${API_URL}/${documentId}/history`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (!res.ok) {
-          throw new Error(`Server responded with status ${res.status}`);
-        }
-        const data = await res.json();
-        setLogs(data);
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    loadHistory();
+    const controller = new AbortController();
+    const { signal } = controller;
+    requestVersion(documentId, token, "history", { signal })
+      .then(data => { if (!signal.aborted) setLogs(data); })
+      .catch(err => { if (!signal.aborted) setListError(err.message); });
+    return () => controller.abort();
   }, [documentId, token]);
 
-  async function handleSelect(logId) {
-    setSelectedLogId(logId);
-    setPreview(null);
-    setPreviewLoading(true);
+  useEffect(() => {
+    if (!selected) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    requestVersion(documentId, token, "version/" + selected.id, { signal })
+      .then(data => { if (!signal.aborted) setPreview(data.content); })
+      .catch(err => { if (!signal.aborted) setError("Couldn't load snapshot: " + err.message); });
+    return () => controller.abort();
+  }, [documentId, token, selected]);
 
-    try {
-      const res = await fetch(`${API_URL}/${documentId}/version/${logId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) {
-        throw new Error(`Server responded with status ${res.status}`);
-      }
-      const data = await res.json();
-      setPreview(data.content);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setPreviewLoading(false);
-    }
-  }
-
-  async function handleRestore() {
-    if (!selectedLogId) return;
+  async function restore() {
+    if (!selected || preview === null || restoring) return;
     setRestoring(true);
-
+    setError("");
     try {
-      const res = await fetch(`${API_URL}/${documentId}/restore/${selectedLogId}`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) {
-        throw new Error(`Server responded with status ${res.status}`);
-      }
+      await requestVersion(documentId, token, "restore/" + selected.id, { method: "POST" });
       onClose();
     } catch (err) {
-      setError(err.message);
+      setError("Couldn't restore version: " + err.message);
       setRestoring(false);
     }
   }
 
   return (
-    <div className="fixed inset-0 bg-black/30 flex items-center justify-center p-3 md:p-6 z-50">
-      <div className="w-full max-w-2xl bg-white rounded-xl shadow-lg border border-slate-200 p-4 md:p-6 max-h-[85vh] md:max-h-[80vh] flex flex-col">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-slate-800">Version History</h2>
-          <button onClick={onClose} className="text-sm text-slate-500 hover:text-slate-800">
-            Close
-          </button>
-        </div>
-
-        {error && <p className="text-sm text-red-500 mb-2">{error}</p>}
-
-        <div className="flex-1 flex flex-col md:flex-row gap-4 overflow-hidden">
-          <div className="w-full md:w-1/3 max-h-40 md:max-h-none overflow-y-auto border-b md:border-b-0 md:border-r border-slate-100 pb-3 md:pb-0 md:pr-3">
-            {loading && <p className="text-sm text-slate-400">Loading...</p>}
-
-            {!loading && logs.length === 0 && (
-              <p className="text-sm text-slate-400">No history yet.</p>
-            )}
-
-            {logs.map((log) => (
-              <button
-                key={log._id}
-                onClick={() => handleSelect(log._id)}
-                className={`w-full text-left px-2 py-2 rounded-md text-xs mb-1 transition-colors ${
-                  log._id === selectedLogId
-                    ? "bg-slate-100 text-slate-800 font-medium"
-                    : "text-slate-500 hover:bg-slate-50"
-                }`}
-              >
-                <div>{new Date(log.createdAt).toLocaleString()}</div>
-                <div className="text-slate-400">{log.operations.length} change(s)</div>
-              </button>
-            ))}
-          </div>
-
-          <div className="flex-1 overflow-y-auto">
-            {!selectedLogId && (
-              <p className="text-sm text-slate-400">Select a point in history to preview it.</p>
-            )}
-
-            {selectedLogId && previewLoading && (
-              <p className="text-sm text-slate-400">Loading preview...</p>
-            )}
-
-            {selectedLogId && !previewLoading && preview !== null && (
-              <>
-                <pre className="whitespace-pre-wrap text-sm text-slate-700 font-mono border border-slate-200 rounded-lg p-3 mb-3">
-                  {preview || "(empty)"}
-                </pre>
-                <button
-                  onClick={handleRestore}
-                  disabled={restoring}
-                  className="px-3 py-2 rounded-lg bg-slate-800 text-white text-sm font-medium hover:bg-slate-700 transition-colors disabled:opacity-50"
-                >
-                  {restoring ? "Restoring..." : "Restore this version"}
+    <EditorDialog title="Version History" wide onClose={onClose}>
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+        <section aria-label="Version list" className="max-h-40 w-full shrink-0 overflow-y-auto border-b border-slate-200 p-2 md:max-h-none md:w-1/3 md:border-r md:border-b-0">
+          {listError && <p role="alert" className="panel-error">Couldn&apos;t load version history: {listError}</p>}
+          {!logs && !listError && <p role="status" className="p-2 text-slate-600">Loading...</p>}
+          {logs?.length === 0 && <p className="p-2 text-slate-600">No history yet.</p>}
+          <ul className="space-y-1">
+            {logs?.map(log => (
+              <li key={log._id}>
+                <button disabled={restoring} aria-pressed={selected?.id === log._id}
+                  className="w-full rounded-lg px-3 py-2 text-left hover:bg-slate-100 aria-pressed:bg-slate-100"
+                  onClick={() => {
+                    setPreview(null);
+                    setError("");
+                    setSelected({ id: log._id });
+                  }}>
+                  <time dateTime={log.createdAt} title={new Date(log.createdAt).toLocaleString()} className="block font-medium">
+                    {timestamp.format(new Date(log.createdAt)).replace(" at ", ", ")}
+                  </time>
+                  <span className="block text-xs text-slate-600">{log.operations.length} change(s)</span>
                 </button>
-              </>
-            )}
-          </div>
-        </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section aria-label="Version preview" className="flex min-h-0 min-w-0 flex-auto flex-col gap-3 overflow-y-auto p-6">
+          {!selected && <p className="m-auto text-center text-slate-600">Select a point in history to preview it.</p>}
+          {error && <p role="alert" className="panel-error">{error}</p>}
+          {selected && preview === null && !error && <p role="status" className="text-slate-600">Loading preview...</p>}
+          {preview !== null && (
+            <>
+              <pre aria-label="Snapshot preview" className="rounded-lg border border-slate-200 bg-slate-50 p-3 font-['JetBrains_Mono',monospace] text-xs/4.5 whitespace-pre-wrap [overflow-wrap:anywhere]">
+                {preview || <i className="text-slate-600">(empty)</i>}
+              </pre>
+              <button className="panel-primary self-start" disabled={restoring} onClick={restore}>
+                {restoring ? "Restoring..." : "Restore this version"}
+              </button>
+            </>
+          )}
+        </section>
       </div>
-    </div>
+    </EditorDialog>
   );
 }
-
-export default HistoryPanel;

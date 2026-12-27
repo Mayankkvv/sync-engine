@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import CodeMirror from "@uiw/react-codemirror";
+import { closeSearchPanel, openSearchPanel } from "@codemirror/search";
+import { EditorView } from "@codemirror/view";
 import { computeOperation } from "../utils/diff";
 import {
   insertOperation,
@@ -23,7 +25,10 @@ function connectionColor(status) {
   return "red";
 }
 
-const extensions = [cursorField];
+const extensions = [
+  cursorField,
+  EditorView.contentAttributes.of({ "aria-label": "Plain-text document content", spellcheck: "false" }),
+];
 const basicSetup = { foldGutter: false };
 
 function DocumentEditor({ documentId, title, token, userName, currentUserId }) {
@@ -48,6 +53,23 @@ function DocumentEditor({ documentId, title, token, userName, currentUserId }) {
   const viewRef = useRef(null);
   const applyingRemoteRef = useRef(false);
   const remoteCursorsRef = useRef({});
+
+  useEffect(() => {
+    function handleSearch(event) {
+      const view = viewRef.current;
+      if (!view || event.defaultPrevented || view.dom.closest("[inert]") ||
+          document.querySelector("dialog[open], #account-menu") ||
+          event.target.closest?.("aside input")) return;
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f") {
+        event.preventDefault();
+        openSearchPanel(view);
+      } else if (event.key === "Escape" && closeSearchPanel(view)) {
+        event.preventDefault();
+      }
+    }
+    document.addEventListener("keydown", handleSearch);
+    return () => document.removeEventListener("keydown", handleSearch);
+  }, []);
 
   function updateCursorDecorations() {
     const view = viewRef.current;
@@ -296,8 +318,8 @@ function DocumentEditor({ documentId, title, token, userName, currentUserId }) {
   }, [documentId]);
 
   return (
-    <main className="flex min-w-0 flex-1 flex-col items-center overflow-y-auto p-4 sm:p-6">
-      <section aria-label="Document editor" className="flex w-full max-w-2xl flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+    <main className="flex min-w-0 flex-1 flex-col items-center overflow-y-auto p-3 md:p-6">
+      <section aria-label="Document editor" className="flex w-full max-w-2xl flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:p-6">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <h1 className="text-lg/6 font-semibold tracking-[-0.01em] [overflow-wrap:anywhere]">{title || "Untitled Document"}</h1>
           <div className="flex flex-wrap items-center gap-2">

@@ -4,6 +4,26 @@
 
 .workspace button:enabled { cursor: pointer; }
 .workspace button:disabled { opacity: .6; }
+.workspace .panel-primary {
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: #1e293b;
+  color: white;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.workspace .panel-primary:hover { background: #334155; }
+.workspace .panel-error {
+  background: #fef2f2;
+  border: 1px solid #dc26264d;
+  color: #991b1b;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
 .workspace button:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
 
 @keyframes float-page {
@@ -63,3 +83,14 @@
 .editor-frame .cm-search input[type=checkbox] { accent-color: #1e293b; vertical-align: middle; }
 .editor-frame .cm-search button[name=close] { top: 8px; right: 6px; width: 28px; height: 28px; }
 .editor-frame .cm-search input:focus-visible { outline: 2px solid #2563eb; }
+.editor-frame .cm-editor .cm-panel.cm-search label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  margin: 2px;
+  padding: 0 2px;
+}
+@media (max-width: 639px) {
+  .editor-frame .cm-search .cm-textfield { width: min(140px, 100%); }
+}
