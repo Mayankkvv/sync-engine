@@ -32,6 +32,7 @@ class CursorWidget extends WidgetType {
     label.style.top = "-1.1em";
     label.style.left = "0";
     label.style.fontSize = "10px";
+    label.style.lineHeight = "14px";
     label.style.background = this.color;
     label.style.color = "white";
     label.style.padding = "0 4px";

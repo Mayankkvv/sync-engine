@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import CodeMirror from "@uiw/react-codemirror";
-import { EditorView } from "@codemirror/view";
 import { computeOperation } from "../utils/diff";
 import {
   insertOperation,
@@ -24,9 +23,14 @@ function connectionColor(status) {
   return "red";
 }
 
-function DocumentEditor({ documentId, token, userName, currentUserId }) {
+const extensions = [cursorField];
+const basicSetup = { foldGutter: false };
+
+function DocumentEditor({ documentId, title, token, userName, currentUserId }) {
   const [content, setContent] = useState("");
-  const [title, setTitle] = useState("");
+  const [loaded, setLoaded] = useState(false);
+  const readyRef = useRef(false);
+  const outstandingRef = useRef(0);
   const [status, setStatus] = useState("Loading...");
   const [saveStatus, setSaveStatus] = useState(null);
   const [onlineUsers, setOnlineUsers] = useState([]);
@@ -44,11 +48,6 @@ function DocumentEditor({ documentId, token, userName, currentUserId }) {
   const viewRef = useRef(null);
   const applyingRemoteRef = useRef(false);
   const remoteCursorsRef = useRef({});
-
-  function nextId() {
-    counterRef.current++;
-    return `${siteIdRef.current}-${counterRef.current}`;
-  }
 
   function updateCursorDecorations() {
     const view = viewRef.current;
@@ -72,7 +71,7 @@ function DocumentEditor({ documentId, token, userName, currentUserId }) {
     applyingRemoteRef.current = false;
   }
 
-  function applyRemoteOperation(op) {
+  const applyRemoteOperation = useEffectEvent((op) => {
     if (op.kind === "insert") {
       insertOperation(charactersRef.current, op.character);
       const index = visibleIndexOfId(charactersRef.current, op.character.id);
@@ -93,27 +92,18 @@ function DocumentEditor({ documentId, token, userName, currentUserId }) {
         dispatchRemoteChange(index, index, character.char);
       }
     }
-  }
+  });
 
-  const extensions = useMemo(
-    () => [
-      cursorField,
-      EditorView.updateListener.of((update) => {
-        if (!update.selectionSet) return;
-        if (applyingRemoteRef.current) return;
-
-        const position = update.state.selection.main.head;
-        const socket = socketRef.current;
-        if (socket && socket.readyState === WebSocket.OPEN) {
-          socket.send(JSON.stringify({ type: "cursor", documentId, position }));
-        }
-      }),
-    ],
-    [documentId]
-  );
+  const handleCursor = useCallback((update) => {
+    const socket = socketRef.current;
+    if (update.selectionSet && !applyingRemoteRef.current && socket?.readyState === WebSocket.OPEN) {
+      socket.send(JSON.stringify({ type: "cursor", documentId, position: update.state.selection.main.head }));
+    }
+  }, [documentId]);
 
   useEffect(() => {
     let cancelled = false;
+    const timers = typingTimeoutsRef.current;
 
     function connect() {
       if (cancelled) return;
@@ -129,20 +119,26 @@ function DocumentEditor({ documentId, token, userName, currentUserId }) {
           JSON.stringify({ type: "join", documentId, token, userId: siteIdRef.current, name: userName })
         );
 
-        const res = await fetch(`${API_URL}/${documentId}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-
-        if (!res.ok) {
-          setStatus("Not authorized");
+        setStatus("Loading...");
+        let latestDoc;
+        try {
+          const res = await fetch(`${API_URL}/${documentId}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (cancelled || socket.readyState !== WebSocket.OPEN) return;
+          if (!res.ok) {
+            setStatus([401, 403, 404].includes(res.status) ? "Not authorized" : `Server error (${res.status})`);
+            return;
+          }
+          latestDoc = await res.json();
+        } catch {
+          if (!cancelled && socket.readyState === WebSocket.OPEN) setStatus("Server error");
           return;
         }
-
-        const latestDoc = await res.json();
-        if (cancelled) return;
-
+        if (cancelled || socket.readyState !== WebSocket.OPEN) return;
         charactersRef.current = latestDoc.characters || [];
-        setTitle(latestDoc.title);
+        readyRef.current = true;
+        setLoaded(true);
 
         const queued = pendingOpsRef.current;
         pendingOpsRef.current = [];
@@ -160,21 +156,25 @@ function DocumentEditor({ documentId, token, userName, currentUserId }) {
         setSaveStatus("saved");
 
         if (queued.length > 0) {
+          outstandingRef.current++;
           setSaveStatus("saving");
           socket.send(JSON.stringify({ type: "crdtOps", documentId, operations: queued }));
         }
       };
 
       socket.onmessage = (event) => {
+        if (cancelled) return;
         const data = JSON.parse(event.data);
 
         if (data.type === "error") {
-          setStatus(data.message);
+          readyRef.current = false;
+          setStatus(data.message.startsWith("Not authorized") ? "Not authorized" : data.message);
           return;
         }
 
         if (data.type === "saved") {
-          setSaveStatus("saved");
+          outstandingRef.current = Math.max(0, outstandingRef.current - 1);
+          if (!outstandingRef.current) setSaveStatus("saved");
         }
 
         if (data.type === "crdtOps") {
@@ -228,6 +228,13 @@ function DocumentEditor({ documentId, token, userName, currentUserId }) {
 
       socket.onclose = () => {
         if (cancelled) return;
+        readyRef.current = false;
+        outstandingRef.current = 0;
+        setSaveStatus(null);
+        setOnlineUsers([]);
+        setTypingUsers(new Map());
+        remoteCursorsRef.current = {};
+        updateCursorDecorations();
         setStatus("Disconnected — retrying...");
         reconnectTimeoutRef.current = setTimeout(() => connect(), 2000);
       };
@@ -240,7 +247,7 @@ function DocumentEditor({ documentId, token, userName, currentUserId }) {
       if (reconnectTimeoutRef.current) {
         clearTimeout(reconnectTimeoutRef.current);
       }
-      for (const timeoutId of Object.values(typingTimeoutsRef.current)) {
+      for (const timeoutId of Object.values(timers)) {
         clearTimeout(timeoutId);
       }
       if (socketRef.current) {
@@ -250,7 +257,7 @@ function DocumentEditor({ documentId, token, userName, currentUserId }) {
     };
   }, [documentId, token, userName]);
 
-  function handleChange(newText) {
+  const handleChange = useCallback((newText) => {
     if (applyingRemoteRef.current) return;
 
     const oldText = toText(charactersRef.current);
@@ -269,7 +276,8 @@ function DocumentEditor({ documentId, token, userName, currentUserId }) {
       diff.position === 0 ? null : visibleIdAt(charactersRef.current, diff.position - 1);
 
     for (const char of diff.insertText) {
-      const character = { id: nextId(), char, afterId, deleted: false };
+      const id = `${siteIdRef.current}-${++counterRef.current}`;
+      const character = { id, char, afterId, deleted: false };
       insertOperation(charactersRef.current, character);
       outgoingOps.push({ kind: "insert", character });
       afterId = character.id;
@@ -278,42 +286,43 @@ function DocumentEditor({ documentId, token, userName, currentUserId }) {
     setContent(toText(charactersRef.current));
 
     const socket = socketRef.current;
-    if (socket && socket.readyState === WebSocket.OPEN && outgoingOps.length > 0) {
+    if (readyRef.current && socket?.readyState === WebSocket.OPEN && outgoingOps.length > 0) {
+      outstandingRef.current++;
       setSaveStatus("saving");
       socket.send(JSON.stringify({ type: "crdtOps", documentId, operations: outgoingOps }));
     } else if (outgoingOps.length > 0) {
       pendingOpsRef.current.push(...outgoingOps);
     }
-  }
+  }, [documentId]);
 
   return (
-    <div className="flex-1 flex items-center justify-center p-3 md:p-6 min-w-0">
-      <div className="w-full max-w-2xl bg-white rounded-xl shadow-sm border border-slate-200 p-4 md:p-6">
-        <div className="flex items-center justify-between flex-wrap gap-y-1 mb-2">
-          <h1 className="text-lg font-semibold text-slate-800 truncate">{title || "Untitled Document"}</h1>
-          <div className="flex items-center gap-3 shrink-0">
+    <main className="flex min-w-0 flex-1 flex-col items-center overflow-y-auto p-4 sm:p-6">
+      <section aria-label="Document editor" className="flex w-full max-w-2xl flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <h1 className="text-lg/6 font-semibold tracking-[-0.01em] [overflow-wrap:anywhere]">{title || "Untitled Document"}</h1>
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => setShowShare(true)}
-              className="text-sm text-slate-500 hover:text-slate-800"
+              className="min-h-9 rounded-lg border border-slate-200 px-3 font-medium hover:bg-slate-100"
             >
               Share
             </button>
             <button
               onClick={() => setShowHistory(true)}
-              className="text-sm text-slate-500 hover:text-slate-800"
+              className="min-h-9 rounded-lg border border-slate-200 px-3 font-medium hover:bg-slate-100"
             >
               History
             </button>
             <StatusIndicator label={status} color={connectionColor(status)} />
-            {saveStatus && (
-              <span className="text-xs text-slate-400">
+            {status === "Connected" && saveStatus && (
+              <span role="status" className="text-xs text-slate-600">
                 {saveStatus === "saving" ? "Saving..." : "Saved"}
               </span>
             )}
           </div>
         </div>
 
-        <div className="flex items-center justify-between mb-4 text-xs text-slate-400">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2 text-xs text-slate-600 [overflow-wrap:anywhere]">
           <span>
             {onlineUsers.length} online
             {onlineUsers.length > 0 ? `: ${onlineUsers.map((u) => u.name).join(", ")}` : ""}
@@ -323,10 +332,13 @@ function DocumentEditor({ documentId, token, userName, currentUserId }) {
           </span>
         </div>
 
-        <div className="rounded-lg border border-slate-300 overflow-hidden">
+        <div className="editor-frame overflow-hidden rounded-lg border border-slate-200 focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-600">
           <CodeMirror
             value={content}
             height="256px"
+            readOnly={!loaded || !/^(Connected|Disconnected|Connecting|Loading)/.test(status)}
+            basicSetup={basicSetup}
+            onUpdate={handleCursor}
             extensions={extensions}
             onChange={handleChange}
             onCreateEditor={(view) => {
@@ -334,7 +346,7 @@ function DocumentEditor({ documentId, token, userName, currentUserId }) {
             }}
           />
         </div>
-      </div>
+      </section>
 
       {showHistory && (
         <HistoryPanel documentId={documentId} token={token} onClose={() => setShowHistory(false)} />
@@ -348,7 +360,7 @@ function DocumentEditor({ documentId, token, userName, currentUserId }) {
           onClose={() => setShowShare(false)}
         />
       )}
-    </div>
+    </main>
   );
 }
 

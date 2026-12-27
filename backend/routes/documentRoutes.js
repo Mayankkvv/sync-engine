@@ -46,10 +46,38 @@ function withAccessMetadata(document, userId) {
   };
 }
 
+const templates = {
+  meeting: {
+    title: "Weekly Sync Notes",
+    content: "## Agenda\n- Review replication metrics\n- Upcoming release checklist\n\n## Action Items\n- [ ] Finalize webhook retry policy\n- [ ] Update API documentation\n",
+  },
+  api: {
+    title: "Sync API Specification",
+    content: '# POST /v1/sync/events\n\nBroadcasts a state mutation across connected edge nodes.\n\n{\n  "channel": "workspace-default",\n  "version": 1,\n  "payload": {}\n}\n',
+  },
+};
+
 router.post("/", async (req, res) => {
   try {
-    const { title, content } = req.body;
-    const document = await Document.create({ title, content, owner: req.userId });
+    const { template } = req.body;
+    const preset = Object.hasOwn(templates, template) ? templates[template] : null;
+    const { title, content } = preset || req.body;
+    // Seed IDs sort before live edits at the same anchor. IDs are scoped to a document.
+    const characters = preset ? Array.from(content, (char, i) => ({
+      id: `!seed-${i}`, char, afterId: i ? `!seed-${i - 1}` : null, deleted: false,
+    })) : [];
+    const document = await Document.create({ title, content, characters, owner: req.userId });
+    if (preset) {
+      try {
+        await OperationLog.create({
+          documentId: document._id,
+          operations: characters.map(character => ({ kind: "insert", character })),
+        });
+      } catch (error) {
+        await Document.deleteOne({ _id: document._id });
+        throw error;
+      }
+    }
     res.status(201).json(withAccessMetadata(document, req.userId));
   } catch (error) {
     res.status(500).json({ error: error.message });

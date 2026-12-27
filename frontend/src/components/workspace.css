@@ -1,0 +1,65 @@
+.workspace {
+  font-family: Inter, system-ui, sans-serif;
+}
+
+.workspace button:enabled { cursor: pointer; }
+.workspace button:disabled { opacity: .6; }
+.workspace button:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
+
+@keyframes float-page {
+  50% { transform: translateY(-5px); }
+}
+
+.editor-frame .cm-editor.cm-focused { outline: none; }
+.editor-frame .cm-editor .cm-scroller {
+  font: 14px/36px "JetBrains Mono", ui-monospace, monospace;
+  font-variant-ligatures: none;
+}
+.editor-frame .cm-editor .cm-content { padding: 12px 0; }
+.editor-frame .cm-editor .cm-line { padding: 0 12px; }
+.editor-frame .cm-editor .cm-gutters {
+  color: #475569;
+  background: #f8fafc;
+  border-right: 1px solid #e2e8f0;
+}
+.editor-frame .cm-editor .cm-lineNumbers .cm-gutterElement {
+  min-width: 44px;
+  padding-right: 8px;
+}
+.editor-frame .cm-editor :is(.cm-activeLine, .cm-activeLineGutter) {
+  background: #f1f5f9b3;
+}
+.editor-frame .cm-editor .cm-searchMatch {
+  background: #fef08a;
+  border-radius: 2px;
+  border-bottom: 2px solid #d97706;
+}
+.editor-frame .cm-editor .cm-searchMatch-selected { background: #fcd34d; }
+.editor-frame .cm-editor .cm-panels-bottom {
+  border-top: 1px solid #e2e8f0;
+  background: #f1f5f9cc;
+}
+.editor-frame .cm-editor .cm-panel.cm-search {
+  padding: 6px 36px 6px 10px;
+  font: 12px/16px Inter, system-ui, sans-serif;
+  color: #475569;
+  max-height: 168px;
+  overflow: auto;
+}
+.editor-frame .cm-search :is(.cm-textfield, .cm-button) {
+  margin: 2px;
+  height: 28px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: white;
+  padding: 0 8px;
+  font: inherit;
+  color: #1e293b;
+}
+.editor-frame .cm-search .cm-textfield { width: min(168px, 100%); }
+.editor-frame .cm-search .cm-button { font-weight: 500; }
+.editor-frame .cm-search .cm-button:hover { background: #f8fafc; }
+.editor-frame .cm-search label { white-space: nowrap; cursor: pointer; }
+.editor-frame .cm-search input[type=checkbox] { accent-color: #1e293b; vertical-align: middle; }
+.editor-frame .cm-search button[name=close] { top: 8px; right: 6px; width: 28px; height: 28px; }
+.editor-frame .cm-search input:focus-visible { outline: 2px solid #2563eb; }
