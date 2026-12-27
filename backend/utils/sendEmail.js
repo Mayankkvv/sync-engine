@@ -8,30 +8,49 @@ function brevoKey() {
 }
 
 async function brevoErrorCode(response) {
-  if (response.status === 401) {
+  if (response.status === 401 || response.status === 403) {
     // Never log the raw response, which can include account or network details.
-    const { message } = await response.json().catch(() => ({}));
+    const { message, code } = await response.json().catch(() => ({}));
+    if (/access denied for resource|permission|scope/i.test(message)) return "BREVO_PERMISSION_DENIED";
     if (/\bip\b|ip address/i.test(message)) return "BREVO_IP_BLOCKED";
-    if (/key not found|invalid api key|missing authentication|api key is invalid/i.test(message)) {
+    if (/key not found|invalid api key|missing authentication|api key is invalid|key is not enabled/i.test(message)) {
       return "BREVO_KEY_REJECTED";
     }
+    if (code === "unauthorized") return "BREVO_UNAUTHORIZED";
+    if (code === "permission_denied") return "BREVO_PERMISSION_DENIED";
   }
   return `BREVO_HTTP_${response.status}`;
 }
 
 async function verifyBrevo() {
   const key = brevoKey();
-  if (!key) return;
+  if (!key || !process.env.EMAIL_FROM?.trim()) return;
   try {
-    const response = await fetch("https://api.brevo.com/v3/account", {
-      headers: { "api-key": key },
-      signal: AbortSignal.timeout(10000),
+    // Validate only the sending permission. Brevo drops this request without delivery.
+    await sendWithBrevo(key, {
+      to: [{ email: "check@example.invalid" }],
+      subject: "Sync Engine configuration check",
+      textContent: "Configuration check",
+      headers: { "X-Sib-Sandbox": "drop" },
     });
-    if (!response.ok) return console.error("Brevo authentication check:", await brevoErrorCode(response));
-    await response.body?.cancel();
-    console.log("Brevo authentication check: OK");
-  } catch {
-    console.error("Brevo authentication check: CONNECTION_ERROR");
+    console.log("Brevo sandbox check: OK");
+  } catch (error) {
+    console.error("Brevo sandbox check:", error.code || error.name);
+  }
+}
+
+async function sendWithBrevo(key, message) {
+  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: { "api-key": key, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      sender: { name: "Sync Engine", email: process.env.EMAIL_FROM.trim() },
+      ...message,
+    }),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok) {
+    throw Object.assign(new Error("Email delivery rejected"), { code: await brevoErrorCode(response) });
   }
 }
 
@@ -52,21 +71,7 @@ async function sendResetEmail(to, resetLink) {
   const key = brevoKey();
 
   if (key) {
-    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
-      method: "POST",
-      headers: { "api-key": key, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        sender: { name: "Sync Engine", email: process.env.EMAIL_FROM.trim() },
-        to: [{ email: to }],
-        subject,
-        htmlContent: html,
-      }),
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!response.ok) {
-      throw Object.assign(new Error("Email delivery rejected"), { code: await brevoErrorCode(response) });
-    }
-    return;
+    return sendWithBrevo(key, { to: [{ email: to }], subject, htmlContent: html });
   }
 
   // Local development and hosts that support outbound SMTP.

@@ -42,6 +42,7 @@ test("sends a working link over HTTPS and stores only the token hash", async () 
   expect(url).toBe("https://api.brevo.com/v3/smtp/email");
   expect(options.headers["api-key"]).toBe("test-key");
   const mail = JSON.parse(options.body);
+  expect(mail.headers).toBeUndefined();
   expect(mail.sender.email).toBe("sender@example.com");
   expect(mail.to).toEqual([{ email: user.email }]);
   const link = new URL(mail.htmlContent.match(/href="([^"]+)"/)[1]);
@@ -82,9 +83,11 @@ test("startup check detects IP restrictions without sending email or logging raw
     ok: false, status: 401, json: async () => ({ message: "Unrecognised IP address 192.0.2.1" }),
   });
   await require("../utils/sendEmail").verifyBrevo();
-  expect(fetch).toHaveBeenCalledWith("https://api.brevo.com/v3/account",
-    expect.objectContaining({ headers: { "api-key": "test-key" } }));
-  expect(console.error.mock.calls).toEqual([["Brevo authentication check:", "BREVO_IP_BLOCKED"]]);
+  const [url, options] = fetch.mock.calls[0];
+  expect(url).toBe("https://api.brevo.com/v3/smtp/email");
+  expect(options.headers["api-key"]).toBe("test-key");
+  expect(JSON.parse(options.body).headers).toEqual({ "X-Sib-Sandbox": "drop" });
+  expect(console.error.mock.calls).toEqual([["Brevo sandbox check:", "BREVO_IP_BLOCKED"]]);
 });
 
 test("local Gmail still works without a Brevo key", async () => {
