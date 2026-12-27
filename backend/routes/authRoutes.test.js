@@ -66,14 +66,25 @@ test("missing sender fails before changing a token", async () => {
 });
 
 test("provider rejection restores the previous link only if the failed token is current", async () => {
-  fetch.mockResolvedValue({ ok: false, status: 401 });
+  fetch.mockResolvedValue({ ok: false, status: 401, json: async () => ({ message: "Key not found" }) });
   const result = await reset().expect(503);
   expect(result.text).not.toContain("401");
-  expect(console.error).toHaveBeenCalledWith("Password reset request failed", "BREVO_HTTP_401");
+  expect(console.error).toHaveBeenCalledWith("Password reset request failed", "BREVO_KEY_REJECTED");
   expect(User.updateOne).toHaveBeenCalledWith(
     { _id: user._id, resetPasswordTokenHash: user.resetPasswordTokenHash },
     { $set: { resetPasswordTokenHash: "old", resetPasswordExpires: null } }
   );
+});
+
+test("startup check detects IP restrictions without sending email or logging raw responses", async () => {
+  process.env.BREVO_API_KEY = 'BREVO_API_KEY="test-key"';
+  fetch.mockResolvedValue({
+    ok: false, status: 401, json: async () => ({ message: "Unrecognised IP address 192.0.2.1" }),
+  });
+  await require("../utils/sendEmail").verifyBrevo();
+  expect(fetch).toHaveBeenCalledWith("https://api.brevo.com/v3/account",
+    expect.objectContaining({ headers: { "api-key": "test-key" } }));
+  expect(console.error.mock.calls).toEqual([["Brevo authentication check:", "BREVO_IP_BLOCKED"]]);
 });
 
 test("local Gmail still works without a Brevo key", async () => {
