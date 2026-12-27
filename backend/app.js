@@ -10,6 +10,9 @@ if (process.env.FRONTEND_URL) {
 
 const app = express();
 
+// Rate-limit by the client behind Render's reverse proxy.
+if (process.env.RENDER === "true") app.set("trust proxy", 1);
+
 app.use(cors({ origin: allowedOrigins }));
 app.use(express.json());
 

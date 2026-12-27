@@ -15,6 +15,15 @@ a monorepo). Build command: npm install. Start command: npm start.
 Environment variables set in Render's dashboard (not in a committed
 file):
 - MONGO_URI — same Atlas connection string used locally
+- JWT_SECRET — signing secret for user sessions
+- FRONTEND_URL — production frontend origin without a trailing slash, used for CORS and reset links
+- BREVO_API_KEY — Brevo API key, stored only on the backend
+- EMAIL_FROM — verified Brevo sender email address
+
+Render Free blocks Gmail SMTP. Configure both Brevo settings and deploy to send
+reset links over HTTPS. Without a Brevo key, local development can use
+EMAIL_USER and EMAIL_APP_PASSWORD for Gmail. Never put mail credentials in Vite.
+If delivery fails, check backend logs for MAIL_NOT_CONFIGURED or BREVO_HTTP_<status>.
 
 PORT is not set manually — Render provides it automatically, and the
 app already reads process.env.PORT.

@@ -74,7 +74,7 @@ function Login({ onLogin }) {
       if (mode === "forgot" && !res.ok) {
         setError(res.status === 429
           ? "Too many reset requests. Please try again later."
-          : "Unable to send reset link. Please try again.");
+          : "Password reset email is temporarily unavailable. Please try again later.");
         return;
       }
 
