@@ -57,13 +57,6 @@ Express + ws server
 v
 MongoDB Atlas
 
-Full engineering detail — including how the CRDT works, the WebSocket
-message protocol, and every real bug hit and fixed along the way — is
-in [`docs/`](./docs), especially
-[`architecture.md`](./docs/architecture.md),
-[`crdt.md`](./docs/crdt.md), and
-[`decisions.md`](./docs/decisions.md).
-
 ## Running it locally
 
 **Backend:**
@@ -90,6 +83,5 @@ integration test.
 ## Project structure
 sync-engine/
 ├── backend/ Express API, WebSocket server, CRDT, models, tests
-├── frontend/ React app (editor, sidebar, auth, history panel)
-└── docs/ Detailed engineering documentation and decision log
+└── frontend/ React app (editor, sidebar, auth, history panel)
 
