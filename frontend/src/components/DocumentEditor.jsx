@@ -319,7 +319,7 @@ function DocumentEditor({ documentId, title, token, userName, currentUserId }) {
 
   return (
     <main className="flex min-w-0 flex-1 flex-col items-center overflow-y-auto p-3 md:p-6">
-      <section aria-label="Document editor" className="flex w-full max-w-2xl flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:p-6">
+      <section aria-label="Document editor" className="flex w-full flex-auto flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:p-6">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <h1 className="text-lg/6 font-semibold tracking-[-0.01em] [overflow-wrap:anywhere]">{title || "Untitled Document"}</h1>
           <div className="flex flex-wrap items-center gap-2">
@@ -354,10 +354,11 @@ function DocumentEditor({ documentId, title, token, userName, currentUserId }) {
           </span>
         </div>
 
-        <div className="editor-frame overflow-hidden rounded-lg border border-slate-200 focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-600">
+        <div className="editor-frame relative min-h-64 flex-1 overflow-hidden rounded-lg border border-slate-200 focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-600">
           <CodeMirror
             value={content}
-            height="256px"
+            className="absolute inset-0"
+            height="100%"
             readOnly={!loaded || !/^(Connected|Disconnected|Connecting|Loading)/.test(status)}
             basicSetup={basicSetup}
             onUpdate={handleCursor}
