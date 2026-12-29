@@ -5,7 +5,7 @@ function RenameField({ doc, onFinish }) {
   const cancelled = useRef(false);
   return (
     <input autoFocus defaultValue={doc.title} aria-label={`Rename ${doc.title}`}
-      className="min-h-11 w-full rounded-lg px-3 font-medium ring-2 ring-blue-600 ring-inset outline-none"
+      className="min-h-11 w-full rounded-lg px-3 font-medium ring-2 ring-link ring-inset outline-none"
       onFocus={event => event.target.select()}
       onBlur={event => onFinish(cancelled.current ? "" : event.target.value.trim())}
       onKeyDown={event => {
@@ -45,19 +45,19 @@ export default function Sidebar({ documents, selectedId, currentUserId, open, lo
     <>
       {open && <div className="fixed inset-0 z-30 bg-black/30 md:hidden" onClick={onClose} />}
       <aside id="doc-sidebar" aria-label="Documents"
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-slate-200 bg-white duration-200 ease-[cubic-bezier(0.2,0,0,1)] md:visible md:static md:z-auto md:translate-x-0 md:shadow-none ${open ? "transition-transform shadow-[0_12px_28px_rgba(15,23,42,0.18)]" : "max-md:pointer-events-none invisible -translate-x-full transition-[translate,visibility]"}`}>
-        <div className="flex items-center gap-2 border-b border-slate-200 p-3">
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-line bg-surface duration-200 ease-[cubic-bezier(0.2,0,0,1)] md:visible md:static md:z-auto md:translate-x-0 md:shadow-none ${open ? "transition-transform shadow-[0_12px_28px_rgba(15,23,42,0.18)]" : "max-md:pointer-events-none invisible -translate-x-full transition-[translate,visibility]"}`}>
+        <div className="flex items-center gap-2 border-b border-line p-3">
           <button className={primaryClass + " flex-1"} disabled={busy || loading} onClick={() => onCreate()}>
             + New Document
           </button>
-          <button ref={closeButton} className="grid size-10 place-items-center rounded-lg border border-slate-200 text-xl hover:bg-slate-100 md:hidden" aria-label="Close document sidebar" onClick={onClose}>×</button>
+          <button ref={closeButton} className="grid size-10 place-items-center rounded-lg border border-line text-xl hover:bg-highlight md:hidden" aria-label="Close document sidebar" onClick={onClose}>×</button>
         </div>
         <nav aria-label="Document list" className="flex-1 space-y-1 overflow-y-auto p-2">
-          {!selectedId && <h2 className="px-2 pt-2 pb-1 text-xs font-medium tracking-wider text-slate-600 uppercase">Documents</h2>}
-          {loading && <p className="p-3 text-slate-500">Loading...</p>}
-          {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-800">Couldn&apos;t reach the server: {error}</p>}
+          {!selectedId && <h2 className="px-2 pt-2 pb-1 text-xs font-medium tracking-wider text-muted uppercase">Documents</h2>}
+          {loading && <p className="p-3 text-muted">Loading...</p>}
+          {error && <p role="alert" className="rounded-lg border border-danger/30 bg-danger-bg p-3 text-xs text-danger">Couldn&apos;t reach the server: {error}</p>}
           {!loading && !error && !documents.length && (
-            <div className="py-6 text-center text-xs text-slate-600">
+            <div className="py-6 text-center text-xs text-muted">
               <svg aria-hidden="true" className="mx-auto mb-1 size-7 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
                 <path d="M2 19V5h7l2 2h10v4M2 19l4-8h17l-4 8Z" />
               </svg>
@@ -75,15 +75,15 @@ export default function Sidebar({ documents, selectedId, currentUserId, open, lo
               }} />
             );
             return (
-              <div key={doc._id} className={`group flex min-h-11 items-center gap-1 rounded-lg px-2 ${active ? "bg-slate-100" : "hover:bg-slate-50"}`}>
+              <div key={doc._id} className={`group flex min-h-11 items-center gap-1 rounded-lg px-2 ${active ? "bg-highlight" : "hover:bg-subtle"}`}>
                 <button title={title} aria-current={active || undefined} onClick={() => onSelect(doc._id)}
                   className="flex min-h-10 min-w-0 flex-1 items-center gap-2 px-1 text-left font-medium aria-current:font-semibold">
                   <span className="truncate">{title}</span>
-                  {!owner && <span className="rounded-full border border-slate-200 bg-white px-2 py-1 text-xs text-slate-600">Shared</span>}
+                  {!owner && <span className="rounded-full border border-line bg-surface px-2 py-1 text-xs text-muted">Shared</span>}
                 </button>
-                <div className="flex shrink-0 gap-1 text-xs font-medium text-slate-600 md:hidden md:group-hover:flex md:group-focus-within:flex">
-                  <button disabled={busy} className="p-1 hover:text-slate-900" onClick={() => setRenaming(doc._id)}>Rename</button>
-                  {owner && <button disabled={busy} className="p-1 hover:text-red-600" onClick={() => {
+                <div className="flex shrink-0 gap-1 text-xs font-medium text-muted md:hidden md:group-hover:flex md:group-focus-within:flex">
+                  <button disabled={busy} className="p-1 hover:text-ink" onClick={() => setRenaming(doc._id)}>Rename</button>
+                  {owner && <button disabled={busy} className="p-1 hover:text-danger" onClick={() => {
                     target.current = doc._id;
                     dialog.current.showModal();
                   }}>Delete</button>}
@@ -94,11 +94,11 @@ export default function Sidebar({ documents, selectedId, currentUserId, open, lo
         </nav>
       </aside>
       <dialog ref={dialog} role="alertdialog" aria-labelledby="delete-warning"
-        className="fixed inset-x-0 top-16 mx-auto w-[calc(100%-2rem)] max-w-[400px] rounded-xl border border-slate-200 bg-white p-6 text-slate-800 shadow-xl backdrop:bg-slate-800/20">
+        className="fixed inset-x-0 top-16 mx-auto w-[calc(100%-2rem)] max-w-[400px] rounded-xl border border-line bg-surface p-6 text-ink shadow-xl backdrop:bg-black/40">
         <p id="delete-warning">Delete this document? This can&apos;t be undone.</p>
         <form method="dialog" className="mt-4 flex justify-end gap-2">
-          <button className="min-h-9 rounded-lg border border-slate-200 px-4 font-medium hover:bg-slate-100">Cancel</button>
-          <button className="min-h-9 rounded-lg bg-slate-800 px-4 font-semibold text-white hover:bg-slate-700"
+          <button className="min-h-9 rounded-lg border border-line px-4 font-medium hover:bg-highlight">Cancel</button>
+          <button className="min-h-9 rounded-lg bg-action px-4 font-semibold text-white hover:bg-action-hover"
             onClick={() => onDelete(target.current)}>OK</button>
         </form>
       </dialog>

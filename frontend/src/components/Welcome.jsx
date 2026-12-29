@@ -8,36 +8,36 @@ export default function Welcome({ onCreate, disabled, error }) {
   return (
     <main className="flex min-w-0 flex-1 flex-col items-center overflow-y-auto p-6 sm:p-8">
       {error ? (
-        <p className="my-auto text-center text-slate-600">Select a document from the sidebar, or create a new one.</p>
+        <p className="my-auto text-center text-muted">Select a document from the sidebar, or create a new one.</p>
       ) : (
         <div className="my-auto flex w-full max-w-2xl flex-col items-center">
           <div aria-hidden="true" className="relative mb-6 grid size-34 place-items-center">
-            <div className="absolute inset-0 rounded-full border border-dashed border-blue-600/30 motion-safe:animate-[spin_24s_linear_infinite]" />
-            <div className="absolute inset-4 rounded-full border border-blue-600/20 motion-safe:animate-[spin_12s_linear_infinite_reverse]">
+            <div className="absolute inset-0 rounded-full border border-dashed border-link/30 motion-safe:animate-[spin_24s_linear_infinite]" />
+            <div className="absolute inset-4 rounded-full border border-link/20 motion-safe:animate-[spin_12s_linear_infinite_reverse]">
               <span className="absolute -top-1 left-1/2 size-2 rounded-full bg-blue-600" />
             </div>
-            <div className="relative flex h-19 w-16 flex-col justify-center gap-1 rounded-xl border border-slate-200 bg-white px-3 shadow-md motion-safe:animate-[float-page_4s_ease-in-out_infinite]">
+            <div className="relative flex h-19 w-16 flex-col justify-center gap-1 rounded-xl border border-line bg-surface px-3 shadow-md motion-safe:animate-[float-page_4s_ease-in-out_infinite]">
               <span className="h-1.5 rounded-full bg-blue-600/70" />
-              <span className="h-1.5 w-4/5 rounded-full bg-slate-200" />
-              <span className="h-1.5 rounded-full bg-slate-200" />
-              <span className="h-1.5 w-2/3 rounded-full bg-slate-200" />
+              <span className="h-1.5 w-4/5 rounded-full bg-line" />
+              <span className="h-1.5 rounded-full bg-line" />
+              <span className="h-1.5 w-2/3 rounded-full bg-line" />
             </div>
           </div>
           <h1 className="text-center text-2xl font-semibold tracking-tight">Ready to sync your ideas</h1>
-          <p className="mt-1 mb-8 max-w-md text-center text-slate-600">
+          <p className="mt-1 mb-8 max-w-md text-center text-muted">
             Select a document from the sidebar, or start from a quick template below to collaborate in real time.
           </p>
           <div className="grid w-full gap-3 sm:grid-cols-3">
             {templates.map(([key, label, description, path]) => (
               <button key={key} disabled={disabled} onClick={() => onCreate(key)}
-                className="group flex flex-col items-start rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:-translate-y-0.5 hover:border-blue-600 hover:shadow-md">
-                <span className={`mb-3 grid size-9 place-items-center rounded-lg bg-slate-100 ${key === "meeting" ? "group-hover:bg-emerald-50 group-hover:text-emerald-600" : "group-hover:text-blue-600"}`}>
+                className="group flex flex-col items-start rounded-xl border border-line bg-surface p-4 text-left transition hover:-translate-y-0.5 hover:border-link hover:shadow-md">
+                <span className={`mb-3 grid size-9 place-items-center rounded-lg bg-highlight ${key === "meeting" ? "group-hover:bg-success-bg group-hover:text-success" : "group-hover:text-link"}`}>
                   <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round">
                     <path d={path} />
                   </svg>
                 </span>
                 <span className="block font-semibold">{label}</span>
-                <span className="mt-1 block text-xs text-slate-600">{description}</span>
+                <span className="mt-1 block text-xs text-muted">{description}</span>
               </button>
             ))}
           </div>

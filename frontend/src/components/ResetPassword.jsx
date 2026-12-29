@@ -32,7 +32,7 @@ function PasswordField({ name, label, placeholder, autoFocus = false }) {
           aria-label={`${action} ${label.toLowerCase()}`}
           aria-controls={name}
           onClick={() => setVisible((shown) => !shown)}
-          className="absolute inset-y-0 right-0 cursor-pointer rounded-lg px-3 text-xs font-medium text-slate-600 hover:text-slate-800 focus-visible:outline-blue-600"
+          className="absolute inset-y-0 right-0 cursor-pointer rounded-lg px-3 text-xs font-medium text-muted hover:text-ink focus-visible:outline-link"
         >
           {action}
         </button>

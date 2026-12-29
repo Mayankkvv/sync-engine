@@ -8,28 +8,44 @@
   min-height: 40px;
   padding: 8px 16px;
   border-radius: 8px;
-  background: #1e293b;
+  background: var(--color-action);
   color: white;
   font-weight: 600;
   flex-shrink: 0;
 }
-.workspace .panel-primary:hover { background: #334155; }
+.workspace .panel-primary:hover { background: var(--color-action-hover); }
 .workspace .panel-error {
-  background: #fef2f2;
+  background: var(--color-danger-bg);
   border: 1px solid #dc26264d;
-  color: #991b1b;
+  color: var(--color-danger);
   border-radius: 8px;
   padding: 8px 12px;
   font-size: 12px;
   font-weight: 500;
   overflow-wrap: anywhere;
 }
-.workspace button:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
+.workspace button:focus-visible { outline: 2px solid var(--color-link); outline-offset: 1px; }
 
 @keyframes float-page {
   50% { transform: translateY(-5px); }
 }
 
+.editor-frame .cm-editor {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  --editor-selection: light-dark(#bfdbfe, #345781);
+}
+.editor-frame .cm-editor .cm-content { caret-color: var(--color-ink); }
+.editor-frame .cm-editor :is(.cm-cursor, .cm-dropCursor) { border-left-color: var(--color-ink); }
+.editor-frame .cm-editor .cm-scroller .cm-selectionBackground,
+.editor-frame .cm-editor .cm-content ::selection { background: var(--editor-selection); }
+.editor-frame .cm-editor .cm-selectionMatch { background: light-dark(#bbf7d0, #195346); }
+.editor-frame .cm-editor .cm-activeLineGutter { color: var(--color-ink); }
+.editor-frame .cm-editor .cm-tooltip {
+  color: var(--color-ink);
+  background: var(--color-highlight);
+  border-color: var(--color-line);
+}
 .editor-frame .cm-editor.cm-focused { outline: none; }
 .editor-frame .cm-editor .cm-scroller {
   font: 14px/36px "JetBrains Mono", ui-monospace, monospace;
@@ -38,51 +54,51 @@
 .editor-frame .cm-editor .cm-content { padding: 12px 0; }
 .editor-frame .cm-editor .cm-line { padding: 0 12px; }
 .editor-frame .cm-editor .cm-gutters {
-  color: #475569;
-  background: #f8fafc;
-  border-right: 1px solid #e2e8f0;
+  color: var(--color-muted);
+  background: var(--color-subtle);
+  border-right: 1px solid var(--color-line);
 }
 .editor-frame .cm-editor .cm-lineNumbers .cm-gutterElement {
   min-width: 44px;
   padding-right: 8px;
 }
 .editor-frame .cm-editor :is(.cm-activeLine, .cm-activeLineGutter) {
-  background: #f1f5f9b3;
+  background: color-mix(in srgb, var(--color-highlight) 70%, transparent);
 }
 .editor-frame .cm-editor .cm-searchMatch {
-  background: #fef08a;
+  background: light-dark(#fef08a, #714809);
   border-radius: 2px;
   border-bottom: 2px solid #d97706;
 }
-.editor-frame .cm-editor .cm-searchMatch-selected { background: #fcd34d; }
+.editor-frame .cm-editor .cm-searchMatch-selected { background: light-dark(#fcd34d, #935216); }
 .editor-frame .cm-editor .cm-panels-bottom {
-  border-top: 1px solid #e2e8f0;
-  background: #f1f5f9cc;
+  border-top: 1px solid var(--color-line);
+  background: var(--color-highlight);
 }
 .editor-frame .cm-editor .cm-panel.cm-search {
   padding: 6px 36px 6px 10px;
   font: 12px/16px Inter, system-ui, sans-serif;
-  color: #475569;
+  color: var(--color-muted);
   max-height: 168px;
   overflow: auto;
 }
 .editor-frame .cm-search :is(.cm-textfield, .cm-button) {
   margin: 2px;
   height: 28px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-line);
   border-radius: 8px;
-  background: white;
+  background: var(--color-surface);
   padding: 0 8px;
   font: inherit;
-  color: #1e293b;
+  color: var(--color-ink);
 }
 .editor-frame .cm-search .cm-textfield { width: min(168px, 100%); }
 .editor-frame .cm-search .cm-button { font-weight: 500; }
-.editor-frame .cm-search .cm-button:hover { background: #f8fafc; }
+.editor-frame .cm-search .cm-button:hover { background: var(--color-subtle); }
 .editor-frame .cm-search label { white-space: nowrap; cursor: pointer; }
-.editor-frame .cm-search input[type=checkbox] { accent-color: #1e293b; vertical-align: middle; }
+.editor-frame .cm-search input[type=checkbox] { accent-color: var(--color-action); vertical-align: middle; }
 .editor-frame .cm-search button[name=close] { top: 8px; right: 6px; width: 28px; height: 28px; }
-.editor-frame .cm-search input:focus-visible { outline: 2px solid #2563eb; }
+.editor-frame .cm-search input:focus-visible { outline: 2px solid var(--color-link); }
 .editor-frame .cm-editor .cm-panel.cm-search label {
   display: inline-flex;
   align-items: center;

@@ -103,14 +103,14 @@ function SharePanel({ documentId, token, currentUserId, onClose }) {
   const busy = inviting || removing !== null;
   return (
     <EditorDialog title="Share" onClose={onClose}>
-      {loading && <p role="status" className="text-slate-600">Loading...</p>}
+      {loading && <p role="status" className="text-muted">Loading...</p>}
       {owner && (isOwner ? (
         <>
-          <p className="text-xs text-slate-600">Owned by you</p>
+          <p className="text-xs text-muted">Owned by you</p>
           <form onSubmit={handleInvite} className="flex items-center gap-2">
             <input type="email" required aria-label="Invite by email" placeholder="Invite by email"
               value={email} onChange={event => setEmail(event.target.value)} disabled={busy}
-              className="min-h-10 min-w-0 flex-1 rounded-lg border border-slate-200 px-3 py-2 placeholder:text-slate-600 focus:border-blue-600 focus:ring-2 focus:ring-blue-600 focus:outline-none" />
+              className="min-h-10 min-w-0 flex-1 rounded-lg border border-line px-3 py-2 placeholder:text-muted focus:border-link focus:ring-2 focus:ring-link focus:outline-none" />
             <button type="submit" disabled={busy} className="panel-primary">
               {inviting ? "Inviting..." : "Invite"}
             </button>
@@ -119,25 +119,25 @@ function SharePanel({ documentId, token, currentUserId, onClose }) {
       ) : (
         <div className="space-y-1 text-xs">
           <p className="font-medium [overflow-wrap:anywhere]">Owned by {owner.name}</p>
-          <p className="text-slate-600">Only the owner can invite or remove collaborators.</p>
+          <p className="text-muted">Only the owner can invite or remove collaborators.</p>
         </div>
       ))}
       {error && <p role="alert" className="panel-error">{error}</p>}
       {!loading && owner && (
-        <section className="space-y-2 border-t border-slate-200 pt-1">
+        <section className="space-y-2 border-t border-line pt-1">
           <h3 className="font-semibold" aria-live="polite">People with access ({collaborators.length})</h3>
-          {collaborators.length === 0 && <p className="text-slate-600">No one else has access yet.</p>}
-          <ul className="divide-y divide-slate-200">
+          {collaborators.length === 0 && <p className="text-muted">No one else has access yet.</p>}
+          <ul className="divide-y divide-line">
             {collaborators.map(person => {
               const id = normalizeId(person);
               return (
                 <li key={id} className="flex items-center justify-between gap-3 py-2">
                   <div className="min-w-0">
                     <p className="truncate font-medium" title={person.name}>{person.name}</p>
-                    <p className="truncate text-xs text-slate-600" title={person.email}>{person.email}</p>
+                    <p className="truncate text-xs text-muted" title={person.email}>{person.email}</p>
                   </div>
                   {isOwner && (
-                    <button className="min-h-9 shrink-0 rounded-lg px-2 text-xs font-medium text-slate-600 hover:bg-red-50 hover:text-red-800"
+                    <button className="min-h-9 shrink-0 rounded-lg px-2 text-xs font-medium text-muted hover:bg-danger-bg hover:text-danger"
                       disabled={busy} aria-label={`Remove ${person.name}`} onClick={() => handleRemove(id)}>
                       {removing === id ? "Removing..." : "Remove"}
                     </button>

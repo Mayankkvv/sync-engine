@@ -1,1 +1,27 @@
 @import "tailwindcss";
+
+@theme {
+  --color-canvas: light-dark(#f1f5f9, #0b1120);
+  --color-surface: light-dark(#fff, #151f32);
+  --color-subtle: light-dark(#f8fafc, #101a2c);
+  --color-highlight: light-dark(#f1f5f9, #253651);
+  --color-line: light-dark(#e2e8f0, #354660);
+  --color-ink: light-dark(#1e293b, #edf3fc);
+  --color-muted: light-dark(#475569, #b0bfd4);
+  --color-link: light-dark(#2563eb, #93c5fd);
+  --color-action: light-dark(#1e293b, #2563eb);
+  --color-action-hover: light-dark(#334155, #1d4ed8);
+  --color-danger: light-dark(#991b1b, #fda4af);
+  --color-danger-bg: light-dark(#fef2f2, #401e2b);
+  --color-success: light-dark(#065f46, #6ee7b7);
+  --color-success-bg: light-dark(#ecfdf5, #103831);
+}
+
+:root {
+  color-scheme: light dark;
+  background: var(--color-canvas);
+  accent-color: var(--color-action);
+}
+
+:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }

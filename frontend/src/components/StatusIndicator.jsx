@@ -6,7 +6,7 @@ const COLOR_CLASSES = {
 
 function StatusIndicator({ label, color }) {
   return (
-    <span role="status" className="inline-flex items-center gap-1 text-xs font-medium text-slate-800">
+    <span role="status" className="inline-flex items-center gap-1 text-xs font-medium text-ink">
       <span className={`w-2 h-2 rounded-full ${COLOR_CLASSES[color] || "bg-slate-300"}`} />
       {label}
     </span>

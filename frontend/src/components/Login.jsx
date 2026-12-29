@@ -3,7 +3,7 @@ import { useState } from "react";
 import AuthCard, { AuthNotice } from "./AuthCard";
 import { inputClass, primaryClass } from "./authStyles";
 
-const linkClass = "cursor-pointer rounded text-xs font-medium text-blue-600 underline-offset-4 hover:underline focus-visible:outline-blue-600";
+const linkClass = "cursor-pointer rounded text-xs font-medium text-link underline-offset-4 hover:underline focus-visible:outline-link";
 
 const modes = {
   login: {
@@ -135,16 +135,16 @@ function Login({ onLogin }) {
                   value={password} onChange={(e) => setPassword(e.target.value)} required />
                 <button type="button" onClick={() => setVisible(!visible)}
                   aria-label={visible ? "Hide password" : "Show password"}
-                  className="absolute inset-y-0 right-0 cursor-pointer rounded-lg px-3 text-xs font-medium text-slate-600 hover:text-slate-800 focus-visible:outline-blue-600">
+                  className="absolute inset-y-0 right-0 cursor-pointer rounded-lg px-3 text-xs font-medium text-muted hover:text-ink focus-visible:outline-link">
                   {visible ? "Hide" : "Show"}
                 </button>
               </div>
             </div>
           )}
           {mode === "login" && (
-            <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-600">
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-muted">
               <input type="checkbox" name="remember" checked={remember} onChange={(e) => setRemember(e.target.checked)}
-                className="size-4 accent-slate-800" />
+                className="size-4 accent-action" />
               Keep me signed in
             </label>
           )}
@@ -155,14 +155,14 @@ function Login({ onLogin }) {
           </button>
         </form>
       )}
-      <nav aria-label="Account options" className="mt-4 text-center text-xs text-slate-600">
+      <nav aria-label="Account options" className="mt-4 text-center text-xs text-muted">
         {prompt && <span>{prompt} </span>}
         <button type="button" className={linkClass + " min-h-9 p-1"} disabled={loading}
           onClick={() => switchMode(mode === "login" ? "register" : "login")}>
           {mode === "login" ? "Register" : mode === "forgot" ? "Back to log in" : "Log in"}
         </button>
         {mode !== "forgot" && (
-          <p className="mt-1 text-slate-600/80">JWT &amp; bcrypt secured • Rate-limited login</p>
+          <p className="mt-1 text-muted/80">JWT &amp; bcrypt secured • Rate-limited login</p>
         )}
       </nav>
     </AuthCard>

@@ -319,32 +319,32 @@ function DocumentEditor({ documentId, title, token, userName, currentUserId }) {
 
   return (
     <main className="flex min-w-0 flex-1 flex-col items-center overflow-y-auto p-3 md:p-6">
-      <section aria-label="Document editor" className="flex w-full flex-auto flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:p-6">
+      <section aria-label="Document editor" className="flex w-full flex-auto flex-col gap-3 rounded-xl border border-line bg-surface p-4 shadow-sm md:p-6">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <h1 className="text-lg/6 font-semibold tracking-[-0.01em] [overflow-wrap:anywhere]">{title || "Untitled Document"}</h1>
           <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => setShowShare(true)}
-              className="min-h-9 rounded-lg border border-slate-200 px-3 font-medium hover:bg-slate-100"
+              className="min-h-9 rounded-lg border border-line px-3 font-medium hover:bg-highlight"
             >
               Share
             </button>
             <button
               onClick={() => setShowHistory(true)}
-              className="min-h-9 rounded-lg border border-slate-200 px-3 font-medium hover:bg-slate-100"
+              className="min-h-9 rounded-lg border border-line px-3 font-medium hover:bg-highlight"
             >
               History
             </button>
             <StatusIndicator label={status} color={connectionColor(status)} />
             {status === "Connected" && saveStatus && (
-              <span role="status" className="text-xs text-slate-600">
+              <span role="status" className="text-xs text-muted">
                 {saveStatus === "saving" ? "Saving..." : "Saved"}
               </span>
             )}
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2 text-xs text-slate-600 [overflow-wrap:anywhere]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2 text-xs text-muted [overflow-wrap:anywhere]">
           <span>
             {onlineUsers.length} online
             {onlineUsers.length > 0 ? `: ${onlineUsers.map((u) => u.name).join(", ")}` : ""}
@@ -354,8 +354,9 @@ function DocumentEditor({ documentId, title, token, userName, currentUserId }) {
           </span>
         </div>
 
-        <div className="editor-frame relative min-h-64 flex-1 overflow-hidden rounded-lg border border-slate-200 focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-600">
+        <div className="editor-frame relative min-h-64 flex-1 overflow-hidden rounded-lg border border-line focus-within:border-link focus-within:ring-2 focus-within:ring-link">
           <CodeMirror
+            theme="none"
             value={content}
             className="absolute inset-0"
             height="100%"

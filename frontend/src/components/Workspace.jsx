@@ -90,7 +90,7 @@ export default function Workspace({ user, token, onLogout }) {
   }
 
   return (
-    <div className="workspace flex h-dvh flex-col bg-[#F1F5F9] text-sm text-slate-800 antialiased">
+    <div className="workspace flex h-dvh flex-col bg-canvas text-sm text-ink antialiased">
       <title>{selected ? selected.title + " — Sync Engine" : "Sync Engine"}</title>
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" />
       <NavBar user={user} onLogout={onLogout} onMenuClick={() => setOpen(true)} editing={!!selected} drawerOpen={open}
@@ -107,7 +107,7 @@ export default function Workspace({ user, token, onLogout }) {
             <Welcome onCreate={create} disabled={busy || loading} error={error} />
           )}
         </div>
-        {error && !open && <p role="alert" className="absolute inset-x-4 bottom-4 rounded-lg bg-red-50 p-3 text-red-800 md:hidden">{error}</p>}
+        {error && !open && <p role="alert" className="absolute inset-x-4 bottom-4 rounded-lg bg-danger-bg p-3 text-danger md:hidden">{error}</p>}
       </div>
     </div>
   );
