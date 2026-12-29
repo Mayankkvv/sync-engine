@@ -32,14 +32,13 @@ export default function ThemeToggle() {
   return (
     <button
       type="button"
-      aria-label="Dark mode"
-      aria-pressed={dark}
+      aria-label={`Switch to ${next} mode`}
       title={`Switch to ${next} mode`}
       onClick={() => {
         localStorage.setItem(key, next);
         setTheme(next);
       }}
-      className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-line bg-surface text-ink transition-colors hover:bg-highlight focus-visible:outline-2 focus-visible:outline-link"
+      className="flex h-10 min-w-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-line bg-surface text-ink transition-colors hover:bg-highlight focus-visible:outline-2 focus-visible:outline-link sm:px-3"
     >
       <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         {dark ? (
@@ -51,6 +50,9 @@ export default function ThemeToggle() {
           <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
         )}
       </svg>
+      <span className="hidden text-sm font-medium tracking-normal sm:inline">
+        {dark ? "Light mode" : "Dark mode"}
+      </span>
     </button>
   );
 }
